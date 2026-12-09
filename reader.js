@@ -175,7 +175,10 @@
 
     document.addEventListener('mousemove', onMouseMove, { passive: true });
     document.addEventListener('scroll', () => target && positionHover(target), { passive: true });
-    window.addEventListener('resize', () => target && positionHover(target));
+    window.addEventListener('resize', () => { if (target) positionHover(target); placeMarks(); });
+    // Text size, the Images toggle or a late picture moves the blocks: keep
+    // each selected block's × on its corner.
+    new ResizeObserver(() => { placeMarks(); if (target) positionHover(target); }).observe(content);
     document.addEventListener('keydown', onKey);
 
     for (const el of [content, titleEl, bylineEl]) el.addEventListener('input', scheduleSave);
@@ -276,6 +279,13 @@
     if (!t.isConnected) return hideHover();
     const r = t.getBoundingClientRect();
     if (!r.width && !r.height) return hideHover();
+    // A selected block already shows its own × (which deletes the whole
+    // selection), so don't draw a second one on top of it.
+    if (isCovered(t)) {
+      hoverBox.hidden = true;
+      removeBtn.hidden = true;
+      return;
+    }
     const x = r.left + scrollX, y = r.top + scrollY;
     Object.assign(hoverBox.style, { left: x - 4 + 'px', top: y - 4 + 'px', width: r.width + 8 + 'px', height: r.height + 8 + 'px' });
     hoverBox.hidden = false;
@@ -471,6 +481,41 @@
     $('sel-count').textContent = n === 1 ? '1 selected' : `${n} selected`;
     $('select-bar').hidden = n === 0;
     if (n) hideToast();
+    placeMarks();
+    if (target) positionHover(target);
+  }
+
+  function isCovered(el) {
+    for (const s of selected) if (s === el || s.contains(el)) return true;
+    return false;
+  }
+
+  // Every selected block keeps a × on its corner, so the delete button doesn't
+  // vanish when the pointer moves on to the next block. Any of them deletes
+  // the whole selection.
+  function placeMarks() {
+    const marks = $('sel-marks');
+    const els = [...selected].filter((el) => el.isConnected);
+    while (marks.children.length < els.length) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'sel-mark';
+      b.textContent = '×';
+      b.addEventListener('click', (e) => { e.preventDefault(); removeSelected(); });
+      marks.appendChild(b);
+    }
+    while (marks.children.length > els.length) marks.lastChild.remove();
+    const label = els.length === 1 ? 'Delete the selected block (Delete)' : `Delete the ${els.length} selected blocks (Delete)`;
+    const maxX = document.documentElement.clientWidth + scrollX - 36;
+    els.forEach((el, i) => {
+      const b = marks.children[i];
+      const r = el.getBoundingClientRect();
+      b.hidden = !r.width && !r.height;
+      b.title = label;
+      b.setAttribute('aria-label', label);
+      b.style.left = Math.min(r.right + scrollX - 10, maxX) + 'px';
+      b.style.top = r.top + scrollY - 14 + 'px';
+    });
   }
 
   function removeSelected() {

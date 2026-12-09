@@ -122,6 +122,29 @@ function check(name, ok, detail = '') {
     await reader.keyboard.press('Escape');
     check('Esc clears the selection', (await selCount()) === '' && (await reader.locator('#content .is-selected').count()) === 0);
 
+    // Each selected block keeps its own ×, even after the mouse moves away.
+    const marks = () => reader.evaluate(() => [...document.querySelectorAll('#sel-marks .sel-mark')]
+      .filter((b) => !b.hidden && b.getBoundingClientRect().width > 0).length);
+    await p(0).click();
+    await p(2).click({ modifiers: ['Shift'] });
+    const shiftSel = parseInt(await selCount(), 10) || 0;
+    await p(5).hover();
+    await reader.mouse.move(5, 300);
+    await reader.waitForTimeout(150);
+    check('every selected block keeps a × after the mouse leaves', shiftSel >= 3 && (await marks()) === shiftSel, `marks=${await marks()} selected=${shiftSel}`);
+    await p(1).hover();
+    await reader.waitForTimeout(150);
+    check('no second × drawn on a selected block', !(await reader.isVisible('#remove-btn')));
+    await p(4).click({ modifiers: ['Meta'] });
+    check('Cmd-click adds another block', (parseInt(await selCount(), 10) || 0) === shiftSel + 1 && (await marks()) === shiftSel + 1, await selCount());
+    const selP = await reader.evaluate(() => [...document.querySelectorAll('#content p')].filter((el) => el.closest('.is-selected')).length);
+    await reader.locator('#sel-marks .sel-mark').last().click();
+    check('clicking a selected block\'s × deletes the whole selection', (await paras()) === P0 - selP && (await selCount()) === '' && (await marks()) === 0, `paras=${await paras()} selP=${selP}`);
+    await reader.click('#btn-undo');
+    check('Undo restores them', (await paras()) === P0, `paras=${await paras()}`);
+    await reader.waitForTimeout(800); // Undo smooth-scrolls back to what it restored
+    await reader.evaluate(() => window.scrollTo(0, 0));
+
     // Press and drag over blocks to select them all.
     const centre = async (loc) => { const b = await loc.boundingBox(); return [b.x + Math.min(40, b.width / 2), b.y + b.height / 2]; };
     const dragOver = async (from, to) => {

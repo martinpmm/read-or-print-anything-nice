@@ -45,7 +45,8 @@ async function launchWithExtension({ viewport = { width: 1280, height: 900 }, de
   fs.rmSync(profile, { recursive: true, force: true });
   const ctx = await chromium.launchPersistentContext(profile, {
     headless: true,
-    executablePath: process.env.CHROME_PATH || undefined,
+    // The full Chromium build: the lightweight headless shell can't load extensions.
+    ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: 'chromium' }),
     viewport,
     deviceScaleFactor,
     args: [`--disable-extensions-except=${ext}`, `--load-extension=${ext}`],

@@ -13,7 +13,7 @@
 
 * { box-sizing: border-box; }
 
-html { background: var(--desk); }
+html { background: var(--desk); scroll-padding-top: 100px; } /* keep scrolled-to blocks clear of the sticky toolbar */
 body {
   margin: 0;
   color: var(--ink);
@@ -202,7 +202,7 @@ body.editing #content:focus-within, body.editing #doc-title:focus, body.editing 
   background: rgba(194, 65, 12, 0.06);
   border-radius: 4px;
 }
-#remove-btn {
+#remove-btn, .sel-mark {
   position: absolute;
   z-index: 11;
   width: 28px;
@@ -217,8 +217,9 @@ body.editing #content:focus-within, body.editing #doc-title:focus, body.editing 
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
   transition: transform 100ms ease;
 }
-#remove-btn:hover { transform: scale(1.1); }
-#remove-btn:active { transform: scale(0.95); }
+#remove-btn:hover, .sel-mark:hover { transform: scale(1.1); }
+#remove-btn:active, .sel-mark:active { transform: scale(0.95); }
+#remove-btn:focus-visible, .sel-mark:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 #toast {
   position: fixed;
@@ -303,7 +304,7 @@ body.drag-selecting, body.drag-selecting * { cursor: default !important; user-se
 
 @media print {
   html, body { background: #fff; }
-  .no-print, #toolbar, #notice, #hover-box, #remove-btn, #toast, #select-bar { display: none !important; }
+  .no-print, #toolbar, #notice, #hover-box, #remove-btn, #sel-marks, #toast, #select-bar { display: none !important; }
   #content .is-selected { outline: none; background: none; }
   #page { max-width: none; margin: 0; padding: 0; box-shadow: none; }
   #doc-title { font-size: calc(26px * var(--scale)); }
